@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vibrant Habit Tracker</title>
+    <!-- Tailwind CSS for modern styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles for a vibrant look and feel */
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #1e3a8a 0%, #4c1d95 100%);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Glassmorphism effect for cards */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Styling for the circular progress bar */
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.5s ease-out;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        /* A subtle animation for elements fading in */
+        .fade-in {
+            animation: fadeInAnimation 0.5s ease-in-out forwards;
+        }
+
+        @keyframes fadeInAnimation {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 text-white">
+
+    <div id="app-container" class="w-full max-w-md mx-auto">
+
+        <!-- HABIT LIST VIEW: Shows all current habits (Visible by default) -->
+        <div id="habitListView" class="space-y-4 fade-in">
+            <h1 class="text-4xl md:text-5xl font-bold text-center mb-6">My Habits</h1>
+            <div id="habitsContainer" class="space-y-3">
+                <!-- Habits will be dynamically inserted here -->
+            </div>
+             <p id="noHabitsText" class="text-center text-indigo-200 hidden">You have no habits yet. Add one to get started!</p>
+            <button id="addHabitButton" class="w-full bg-white text-indigo-600 font-bold py-4 rounded-lg shadow-xl hover:bg-gray-200 transition transform hover:scale-105 mt-4">
+                <span class="flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
+                    Add New Habit
+                </span>
+            </button>
+        </div>
+
+
+        <!-- SETUP VIEW: Appears when adding a new habit -->
+        <div id="setupView" class="hidden space-y-6 fade-in glass-card p-6 rounded-2xl">
+            <h1 class="text-4xl font-bold text-center">New Habit</h1>
+            <p class="text-center text-indigo-200">What positive change will you make?</p>
+            <div>
+                <label for="habitInput" class="font-medium text-indigo-200">What's your habit?</label>
+                <input type="text" id="habitInput" placeholder="e.g., 'Exercise for 30 minutes'" class="mt-2 w-full p-4 bg-white/20 rounded-lg border-2 border-transparent focus:border-white focus:outline-none placeholder-indigo-200 transition">
+            </div>
+            <div>
+                <label for="daysInput" class="font-medium text-indigo-200">How many days will you commit?</label>
+                <input type="number" id="daysInput" placeholder="e.g., '30'" class="mt-2 w-full p-4 bg-white/20 rounded-lg border-2 border-transparent focus:border-white focus:outline-none placeholder-indigo-200 transition">
+            </div>
+            <div id="errorMessage" class="hidden text-red-300 text-center font-medium bg-red-500/20 p-3 rounded-lg"></div>
+            <div class="flex space-x-4">
+                <button id="cancelButton" class="w-1/3 bg-white/30 text-white font-bold py-4 rounded-lg hover:bg-white/40 transition">Cancel</button>
+                <button id="startButton" class="w-2/3 bg-white text-indigo-600 font-bold py-4 rounded-lg shadow-xl hover:bg-gray-200 transition transform hover:scale-105">Start Journey</button>
+            </div>
+        </div>
+
+        <!-- TRACKER VIEW: Appears when a habit is active -->
+        <div id="trackerView" class="hidden space-y-6 fade-in">
+            <button id="backButton" class="flex items-center text-indigo-200 hover:text-white transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+                All Habits
+            </button>
+            <div class="text-center">
+                <p class="text-indigo-200">CURRENT HABIT</p>
+                <h2 id="habitTitle" class="text-3xl md:text-4xl font-bold"></h2>
+            </div>
+
+            <!-- Digital Clock -->
+            <div id="digitalClock" class="text-5xl md:text-6xl font-black text-center tracking-wider bg-black/20 p-6 rounded-xl shadow-inner">
+                00:00:00:00
+            </div>
+
+            <!-- Progress Circle and Percentage -->
+            <div class="relative flex items-center justify-center">
+                <svg class="w-48 h-48 md:w-56 md:h-56" viewBox="0 0 120 120">
+                    <circle class="text-white/20" stroke-width="8" stroke="currentColor" fill="transparent" r="56" cx="60" cy="60"/>
+                    <circle id="progressRing" class="progress-ring__circle text-white" stroke-width="8" stroke="currentColor" fill="transparent" r="56" cx="60" cy="60"/>
+                </svg>
+                <div class="absolute flex flex-col items-center">
+                    <span id="percentageText" class="text-3xl md:text-4xl font-bold">0.00%</span>
+                    <span class="text-indigo-200">Complete</span>
+                </div>
+            </div>
+
+            <div id="completionStatus" class="text-center font-medium h-6"></div>
+
+            <button id="completeDayButton" class="w-full bg-white text-indigo-600 font-bold py-4 rounded-lg shadow-xl hover:bg-gray-200 transition transform hover:scale-105 disabled:bg-gray-400 disabled:cursor-not-allowed disabled:transform-none">Mark Today as Complete</button>
+            <button id="deleteButton" class="w-full bg-red-500/80 text-white font-bold py-3 rounded-lg hover:bg-red-500 transition">Delete Habit</button>
+        </div>
+        
+        <!-- Custom Confirmation Modal -->
+        <div id="confirmModal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50 fade-in">
+            <div class="glass-card p-6 rounded-2xl w-full max-w-sm text-center space-y-4">
+                <h3 id="modalTitle" class="text-xl font-bold">Are you sure?</h3>
+                <p id="modalText" class="text-indigo-200">This action cannot be undone.</p>
+                <div class="flex space-x-4 mt-6">
+                    <button id="modalCancelButton" class="w-1/2 bg-white/30 text-white font-bold py-3 rounded-lg hover:bg-white/40 transition">Cancel</button>
+                    <button id="modalConfirmButton" class="w-1/2 bg-red-500 text-white font-bold py-3 rounded-lg hover:bg-red-600 transition">Confirm</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const appState = {
+            habits: [],
+            activeHabitId: null,
+            currentView: 'list', // 'list', 'setup', 'tracker'
+        };
+
+        // DOM Elements
+        const habitListView = document.getElementById('habitListView');
+        const setupView = document.getElementById('setupView');
+        const trackerView = document.getElementById('trackerView');
+        const habitsContainer = document.getElementById('habitsContainer');
+        const noHabitsText = document.getElementById('noHabitsText');
+        const errorMessage = document.getElementById('errorMessage');
+
+        // Buttons
+        const addHabitButton = document.getElementById('addHabitButton');
+        const startButton = document.getElementById('startButton');
+        const cancelButton = document.getElementById('cancelButton');
+        const backButton = document.getElementById('backButton');
+        const completeDayButton = document.getElementById('completeDayButton');
+        const deleteButton = document.getElementById('deleteButton');
+        
+        // Inputs
+        const habitInput = document.getElementById('habitInput');
+        const daysInput = document.getElementById('daysInput');
+
+        // Tracker UI
+        const habitTitle = document.getElementById('habitTitle');
+        const digitalClock = document.getElementById('digitalClock');
+        const progressRing = document.getElementById('progressRing');
+        const percentageText = document.getElementById('percentageText');
+        const completionStatus = document.getElementById('completionStatus');
+
+        // Modal UI
+        const confirmModal = document.getElementById('confirmModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalText = document.getElementById('modalText');
+        const modalCancelButton = document.getElementById('modalCancelButton');
+        const modalConfirmButton = document.getElementById('modalConfirmButton');
+        let onConfirmCallback = null;
+
+        let countdownInterval;
+
+        // --- Data Persistence ---
+        const saveData = () => {
+            localStorage.setItem('habitTrackerData', JSON.stringify(appState));
+        };
+
+        const loadData = () => {
+            const data = JSON.parse(localStorage.getItem('habitTrackerData'));
+            if (data) {
+                appState.habits = data.habits || [];
+            }
+        };
+
+        // --- View Management ---
+        const switchView = (view) => {
+            appState.currentView = view;
+            habitListView.classList.add('hidden');
+            setupView.classList.add('hidden');
+            trackerView.classList.add('hidden');
+
+            if (view === 'list') {
+                renderHabitList();
+                habitListView.classList.remove('hidden');
+            } else if (view === 'setup') {
+                habitInput.value = '';
+                daysInput.value = '';
+                errorMessage.classList.add('hidden');
+                setupView.classList.remove('hidden');
+            } else if (view === 'tracker') {
+                renderTracker();
+                trackerView.classList.remove('hidden');
+            }
+        };
+
+        // --- Rendering Functions ---
+        const renderHabitList = () => {
+            habitsContainer.innerHTML = '';
+            if (appState.habits.length === 0) {
+                noHabitsText.classList.remove('hidden');
+            } else {
+                noHabitsText.classList.add('hidden');
+                appState.habits.forEach(habit => {
+                    const percentage = habit.totalDays > 0 ? ((habit.completedDays.length / habit.totalDays) * 100).toFixed(2) : "0.00";
+                    const habitElement = document.createElement('div');
+                    habitElement.className = 'glass-card p-4 rounded-lg flex justify-between items-center cursor-pointer hover:bg-white/20 transition';
+                    habitElement.dataset.id = habit.id;
+                    habitElement.innerHTML = `
+                        <div>
+                            <p class="font-bold text-lg">${habit.name}</p>
+                            <p class="text-sm text-indigo-200">${habit.completedDays.length} / ${habit.totalDays} days completed</p>
+                        </div>
+                        <span class="font-bold text-xl">${percentage}%</span>
+                    `;
+                    habitElement.addEventListener('click', () => {
+                        appState.activeHabitId = habit.id;
+                        switchView('tracker');
+                    });
+                    habitsContainer.appendChild(habitElement);
+                });
+            }
+        };
+
+        const renderTracker = () => {
+            const habit = appState.habits.find(h => h.id === appState.activeHabitId);
+            if (!habit) {
+                switchView('list');
+                return;
+            }
+            habitTitle.textContent = habit.name;
+            updateProgress(habit);
+            startCountupTimer(habit.startDate, habit.endDate);
+            checkCompletionStatus(habit);
+        };
+        
+        // --- Core Logic ---
+        const startCountupTimer = (startDate, endDate) => {
+            clearInterval(countdownInterval);
+            countdownInterval = setInterval(() => {
+                const now = Date.now();
+                if (now > endDate) {
+                    clearInterval(countdownInterval);
+                    digitalClock.textContent = "FINISHED!";
+                    return;
+                }
+                const distance = now - startDate;
+                const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+                const f = (n) => n.toString().padStart(2, '0');
+                digitalClock.textContent = `${f(days)}:${f(hours)}:${f(minutes)}:${f(seconds)}`;
+            }, 1000);
+        };
+
+        const updateProgress = (habit) => {
+            const percentage = habit.totalDays > 0 ? (habit.completedDays.length / habit.totalDays) * 100 : 0;
+            percentageText.textContent = `${percentage.toFixed(2)}%`;
+            const radius = progressRing.r.baseVal.value;
+            const circumference = 2 * Math.PI * radius;
+            progressRing.style.strokeDasharray = `${circumference} ${circumference}`;
+            const offset = circumference - (percentage / 100) * circumference;
+            progressRing.style.strokeDashoffset = offset;
+        };
+
+        const getTodayString = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
+
+        const checkCompletionStatus = (habit) => {
+            const today = getTodayString();
+            if (habit.completedDays.includes(today)) {
+                completeDayButton.disabled = true;
+                completionStatus.textContent = "Great job! You're done for today.";
+            } else {
+                completeDayButton.disabled = false;
+                completionStatus.textContent = "";
+            }
+        };
+
+        // --- Modal Logic ---
+        const openConfirmDialog = (title, text, callback) => {
+            modalTitle.textContent = title;
+            modalText.textContent = text;
+            onConfirmCallback = callback;
+            confirmModal.classList.remove('hidden');
+        }
+
+        const closeConfirmDialog = () => {
+            onConfirmCallback = null;
+            confirmModal.classList.add('hidden');
+        }
+
+        // --- Event Listeners ---
+        addHabitButton.addEventListener('click', () => switchView('setup'));
+        cancelButton.addEventListener('click', () => switchView('list'));
+        backButton.addEventListener('click', () => switchView('list'));
+        
+        startButton.addEventListener('click', () => {
+            const habitName = habitInput.value.trim();
+            const totalDays = parseInt(daysInput.value, 10);
+            errorMessage.classList.add('hidden');
+
+            if (!habitName || isNaN(totalDays) || totalDays <= 0) {
+                errorMessage.textContent = 'Please enter a valid habit and number of days.';
+                errorMessage.classList.remove('hidden');
+                return;
+            }
+            const now = Date.now();
+            const newHabit = {
+                id: now,
+                name: habitName,
+                totalDays: totalDays,
+                startDate: now,
+                endDate: now + totalDays * 24 * 60 * 60 * 1000,
+                completedDays: []
+            };
+            appState.habits.push(newHabit);
+            appState.activeHabitId = newHabit.id;
+            saveData();
+            switchView('tracker');
+        });
+
+        completeDayButton.addEventListener('click', () => {
+            const habit = appState.habits.find(h => h.id === appState.activeHabitId);
+            if (!habit) return;
+            const today = getTodayString();
+            if (!habit.completedDays.includes(today)) {
+                habit.completedDays.push(today);
+                saveData();
+                updateProgress(habit);
+                checkCompletionStatus(habit);
+            }
+        });
+
+        deleteButton.addEventListener('click', () => {
+            openConfirmDialog(
+                'Delete Habit?',
+                'All progress will be lost. This action cannot be undone.',
+                () => {
+                    appState.habits = appState.habits.filter(h => h.id !== appState.activeHabitId);
+                    appState.activeHabitId = null;
+                    saveData();
+                    switchView('list');
+                }
+            );
+        });
+
+        modalCancelButton.addEventListener('click', closeConfirmDialog);
+        modalConfirmButton.addEventListener('click', () => {
+            if (typeof onConfirmCallback === 'function') {
+                onConfirmCallback();
+            }
+            closeConfirmDialog();
+        });
+        
+        // --- Initial Load ---
+        window.addEventListener('load', () => {
+            loadData();
+            switchView('list');
+        });
+    </script>
+</body>
+</html>
+
